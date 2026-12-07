@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10. Sınıf Fizik — Basınç Laboratuvarı</title>
+  <style>
+    /* Açık laboratuvar defteri renk ve tipografi değişkenleri */
+    :root {
+      --bg: #f6f3eb;
+      --paper: #faf8f2;
+      --card: #ffffff;
+      --grid: rgba(24, 34, 48, 0.06);
+      --ink: #182230;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --cobalt: #1d4ed8;
+      --cobalt-soft: #eff6ff;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --base-size: 15px;
+      --thumb-size: 22px;
+      --btn-pad-y: 9px;
+      --btn-pad-x: 14px;
+    }
+
+    /* Akıllı tahta modu: daha iri yazı, sürgü tutamacı ve dokunma alanı */
+    body.board-mode {
+      --base-size: 19px;
+      --thumb-size: 32px;
+      --btn-pad-y: 13px;
+      --btn-pad-x: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font);
+      font-size: var(--base-size);
+      line-height: 1.5;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* Üst başlık ve sekme çubuğu */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(250, 249, 245, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 1.2em;
+      letter-spacing: -0.01em;
+    }
+
+    .const-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--cobalt-soft);
+      color: var(--cobalt);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      font-weight: 700;
+      font-size: 0.88em;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.92em;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      padding: var(--btn-pad-y) var(--btn-pad-x);
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    button.active {
+      background: var(--cobalt);
+      color: #fff;
+      border-color: var(--cobalt);
+    }
+
+    button.emerald {
+      background: var(--emerald);
+      color: #fff;
+      border-color: var(--emerald);
+    }
+
+    button.orange {
+      background: var(--orange);
+      color: #fff;
+      border-color: var(--orange);
+    }
+
+    button.ghost-danger {
+      color: var(--danger);
+      border-color: rgba(185, 28, 28, 0.35);
+      background: var(--danger-soft);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
+
+    .tab-btn {
+      white-space: nowrap;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: var(--paper);
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    /* Ana kapsayıcı */
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Dar ekranda üstte deney, altta kontroller; geniş ekranda solda kontroller, sağda deney */
+    .lab-grid {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 16px;
+    }
+
+    @media (min-width: 960px) {
+      .lab-grid {
+        display: grid;
+        grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+        align-items: start;
+        gap: 18px;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-header h2, .card-header h3 {
+      margin: 0;
+      font-size: 1.08em;
+    }
+
+    .control-group {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .value-tag {
+      color: var(--cobalt);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      margin: 6px 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: var(--thumb-size);
+      height: var(--thumb-size);
+      border-radius: 50%;
+      background: var(--cobalt);
+      border: 3px solid #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: var(--thumb-size);
+      height: var(--thumb-size);
+      border-radius: 50%;
+      background: var(--cobalt);
+      border: 3px solid #fff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .metric {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .metric-k {
+      font-size: 0.78em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .metric-v {
+      font-size: 1.16em;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.82em;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .badge.ok {
+      background: var(--emerald-soft);
+      border-color: rgba(5, 153, 105, 0.35);
+      color: var(--emerald);
+    }
+
+    .badge.warn {
+      background: var(--orange-soft);
+      border-color: rgba(234, 88, 12, 0.35);
+      color: var(--orange);
+    }
+
+    .badge.info {
+      background: var(--cobalt-soft);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--cobalt);
+    }
+
+    .stage-box {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    svg.stage-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      height: 250px;
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Kuralı Aç kartı */
+    .rule-wrap {
+      margin-top: 12px;
+    }
+
+    body.hide-hints .rule-wrap {
+      display: none;
+    }
+
+    .rule-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--cobalt-soft);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      display: none;
+    }
+
+    .rule-box.open { display: block; }
+
+    .formula-line {
+      font-family: var(--mono);
+      font-weight: 800;
+      color: var(--cobalt);
+      font-size: 1.04em;
+      margin-bottom: 6px;
+    }
+
+    .quest-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .split-two {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 720px) {
+      .split-two {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* 5. sekme görev + test stilleri */
+    .quest-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .quest-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--paper);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .quest-item.done {
+      background: var(--emerald-soft);
+      border-color: rgba(5, 153, 105, 0.4);
+    }
+
+    .quiz-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--paper);
+      margin-bottom: 12px;
+    }
+
+    .quiz-opts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .quiz-opt {
+      text-align: left;
+      font-weight: 500;
+      background: #fff;
+    }
+
+    .quiz-opt.selected-ok {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: #065f46;
+      font-weight: 700;
+    }
+
+    .quiz-opt.selected-no {
+      background: var(--orange-soft);
+      border-color: var(--orange);
+      color: #9a3412;
+      font-weight: 700;
+    }
+
+    .hint-callout {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--orange-soft);
+      border: 1px solid rgba(234, 88, 12, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.95em;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .confirm-bar {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(185, 28, 28, 0.35);
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .confirm-bar.open { display: flex; }
+
+    .note-muted {
+      color: var(--muted);
+      font-size: 0.88em;
+    }
+
+    .section-gap { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <!-- Üst başlık, g sabiti, Tahta Modu ve sekme çubuğu -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div class="brand-title">
+          <h1>10. Sınıf Fizik · Basınç Laboratuvarı</h1>
+          <span class="const-pill num">g = 10 m/s²</span>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="btnBoardMode">Tahta Modu</button>
+          <button type="button" id="btnHideHints">Formül / İpucu Gizle</button>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Ünite sekmeleri">
+        <button type="button" class="tab-btn active" data-tab="solid">1. Katı Basıncı</button>
+        <button type="button" class="tab-btn" data-tab="liquid">2. Sıvı Basıncı &amp; Pascal</button>
+        <button type="button" class="tab-btn" data-tab="air">3. Açık Hava &amp; Gaz</button>
+        <button type="button" class="tab-btn" data-tab="bernoulli">4. Bernoulli İlkesi</button>
+        <button type="button" class="tab-btn" data-tab="homework">5. Ödev &amp; Tekrar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- SEKME 1: KATI BASINCI -->
+    <section id="tab-solid" class="panel active">
+      <div class="lab-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Katı Basıncı Kontrolleri</h2>
+            <button type="button" id="resetSolid">Sıfırla</button>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="solidMass">Kütle (m)</label>
+              <span class="value-tag num" id="solidMassVal">20 kg</span>
+            </div>
+            <input type="range" id="solidMass" min="1" max="100" step="1" value="20" />
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="solidArea">Temas Alanı (S)</label>
+              <span class="value-tag num" id="solidAreaVal">0,10 m²</span>
+            </div>
+            <input type="range" id="solidArea" min="0.01" max="0.50" step="0.01" value="0.10" />
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label"><span>Hazır Nesneler</span></div>
+            <div class="preset-row">
+              <button type="button" data-solid-preset="thumbtack">Raptiye</button>
+              <button type="button" data-solid-preset="sneaker">Spor Ayakkabı</button>
+              <button type="button" data-solid-preset="snowshoe">Kar Ayakkabısı</button>
+            </div>
+            <p class="note-muted" style="margin:8px 0 0;">
+              Karşılaştırma için en az iki farklı hazır nesneyi dene.
+            </p>
+          </div>
+
+          <div class="control-group">
+            <button type="button" id="btnSaveSolidRef">Mevcut Durumu Referans Al</button>
+            <p class="note-muted" style="margin:6px 0 0;">
+              Kuvveti ve alanı aynı oranda değiştir (ör. ikisini de 2 katına çıkar) ve oran rozetini izle.
+            </p>
+          </div>
+
+          <div class="rule-wrap">
+            <button type="button" class="rule-toggle" data-rule="ruleSolid">Kuralı Aç</button>
+            <div class="rule-box" id="ruleSolid">
+              <div class="formula-line">P = F / S = (m · g) / S</div>
+              <p style="margin:0;">
+                Ağırlık arttıkça basınç artar; temas alanı büyüdükçe aynı kuvvet daha geniş yüzeye dağılır ve basınç düşer. Kuvvet ile alan aynı oranda değişirse basınç sabit kalır.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Sünger / Kum Zemin Deneyi</h2>
+            <span class="badge info num" id="solidRatioBadge">Referans: F₀ = 200 N, S₀ = 0,10 m²</span>
+          </div>
+
+          <div class="stage-box">
+            <svg id="solidSvg" class="stage-svg" viewBox="0 0 640 310" role="img" aria-label="Katı basıncı ve zemin batma düzeneği">
+              <defs>
+                <linearGradient id="sandGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fde68a" />
+                  <stop offset="55%" stop-color="#f5d08a" />
+                  <stop offset="100%" stop-color="#d6a563" />
+                </linearGradient>
+                <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f1f5f9" />
+                  <stop offset="50%" stop-color="#94a3b8" />
+                  <stop offset="100%" stop-color="#475569" />
+                </linearGradient>
+              </defs>
+              <rect x="0" y="0" width="640" height="310" fill="#faf8f2" />
+              <!-- Zemin üst sınırı -->
+              <line x1="20" y1="205" x2="620" y2="205" stroke="#94a3b8" stroke-dasharray="6 5" stroke-width="1.5" />
+              <text x="28" y="196" fill="#475569" font-size="13" font-weight="600">İlk zemin seviyesi</text>
+              <!-- Katmanlı kum/sünger zemin -->
+              <path id="solidGroundPath" d="M 20 205 L 220 205 L 250 220 L 390 220 L 420 205 L 620 205 L 620 296 L 20 296 Z" fill="url(#sandGrad)" stroke="#b45309" stroke-width="2" />
+              <g fill="#92400e" fill-opacity="0.22">
+                <circle cx="90" cy="242" r="2.2" /><circle cx="145" cy="264" r="2" /><circle cx="215" cy="276" r="2.4" />
+                <circle cx="318" cy="280" r="2.2" /><circle cx="435" cy="268" r="2" /><circle cx="525" cy="245" r="2.5" />
+                <circle cx="575" cy="274" r="2" /><circle cx="170" cy="235" r="1.8" /><circle cx="475" cy="236" r="1.9" />
+              </g>
+              <!-- Kimliğine uygun nesne katmanı -->
+              <g id="solidObjectArt">
+                <rect id="solidBlock" x="250" y="95" width="140" height="110" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5" />
+                <text id="solidBlockLabel" x="320" y="148" text-anchor="middle" fill="#182230" font-size="15" font-weight="700">Blok</text>
+              </g>
+              <!-- Temas yüzeyi vurgusu -->
+              <line id="solidContactLine" x1="250" y1="205" x2="390" y2="205" stroke="#ea580c" stroke-width="6" stroke-linecap="round" />
+              <!-- Kuvvet oku G = m*g -->
+              <line id="solidForceStem" x1="320" y1="26" x2="320" y2="88" stroke="#ea580c" stroke-width="4" stroke-linecap="round" />
+              <polygon id="solidForceHead" points="312,84 328,84 320,98" fill="#ea580c" />
+              <text id="solidForceText" x="334" y="54" fill="#ea580c" font-size="14" font-weight="700">G = 200 N</text>
+              <!-- Batma derinliği ölçüsü -->
+              <line id="solidSinkLine" x1="485" y1="205" x2="485" y2="225" stroke="#059669" stroke-width="3" />
+              <text id="solidSinkText" x="496" y="222" fill="#059669" font-size="13" font-weight="700">Batma: orta</text>
+            </svg>
+          </div>
+
+          <div class="metrics-grid num">
+            <div class="metric">
+              <div class="metric-k">Ağırlık (G = m·g)</div>
+              <div class="metric-v" id="solidForceVal">200 N</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Katı Basıncı (P)</div>
+              <div class="metric-v" id="solidPressureVal">2000 Pa</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Oran (F/F₀ vs S/S₀)</div>
+              <div class="metric-v" id="solidRatioVal">1,00 / 1,00</div>
+            </div>
+          </div>
+
+          <div class="quest-strip" id="strip-solid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 2: SIVI BASINCI & PASCAL -->
+    <section id="tab-liquid" class="panel">
+      <div class="lab-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Sıvı &amp; Pascal Kontrolleri</h2>
+            <button type="button" id="resetLiquid">Sıfırla</button>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="liqDepth">Prob Derinliği (h)</label>
+              <span class="value-tag num" id="liqDepthVal">4,0 m</span>
+            </div>
+            <input type="range" id="liqDepth" min="0" max="10" step="0.2" value="4" />
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label"><span>Sıvı Türü</span></div>
+            <div class="preset-row">
+              <button type="button" class="active" data-liquid="water">Su (1000 kg/m³)</button>
+              <button type="button" data-liquid="oil">Zeytinyağı (900 kg/m³)</button>
+              <button type="button" data-liquid="mercury">Cıva (13600 kg/m³)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label"><span>Probu Kaba Taşı</span></div>
+            <div class="preset-row">
+              <button type="button" class="active" data-vessel="0">Silindir</button>
+              <button type="button" data-vessel="1">Yukarı Genişleyen</button>
+              <button type="button" data-vessel="2">Yukarı Daralan</button>
+            </div>
+            <p class="note-muted" style="margin:6px 0 0;">
+              Probu SVG içinde parmağınla veya fareyle sürükleyebilirsin.
+            </p>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label"><span>Hidrolik Kriko Ayarları</span></div>
+            <div class="slider-label">
+              <label for="hydS1">Küçük Piston (S₁)</label>
+              <span class="value-tag num" id="hydS1Val">0,02 m²</span>
+            </div>
+            <input type="range" id="hydS1" min="0.01" max="0.10" step="0.01" value="0.02" />
+
+            <div class="slider-label">
+              <label for="hydS2">Büyük Piston (S₂)</label>
+              <span class="value-tag num" id="hydS2Val">0,10 m²</span>
+            </div>
+            <input type="range" id="hydS2" min="0.02" max="0.30" step="0.01" value="0.10" />
+
+            <div class="slider-label">
+              <label for="hydF1">Uygulanan Kuvvet (F₁)</label>
+              <span class="value-tag num" id="hydF1Val">100 N</span>
+            </div>
+            <input type="range" id="hydF1" min="20" max="300" step="10" value="100" />
+
+            <div class="slider-label">
+              <label for="hydH1">Küçük Piston İtişi (h₁)</label>
+              <span class="value-tag num" id="hydH1Val">0,20 m</span>
+            </div>
+            <input type="range" id="hydH1" min="0.05" max="0.40" step="0.01" value="0.20" />
+          </div>
+
+          <div class="rule-wrap">
+            <button type="button" class="rule-toggle" data-rule="ruleLiquid">Kuralı Aç</button>
+            <div class="rule-box" id="ruleLiquid">
+              <div class="formula-line">P = h · d · g &nbsp;|&nbsp; F₁/S₁ = F₂/S₂ &nbsp;|&nbsp; F₁·h₁ = F₂·h₂</div>
+              <p style="margin:0;">
+                Durgun sıvıda basıncı kabın şekli ya da toplam sıvı hacmi değil; serbest yüzeye olan derinlik (h) ve sıvı yoğunluğu (d) belirler. Hidrolikte kuvvet büyür ama büyük piston daha az yükselir; iş/enerji kazancı yoktur.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Üç Farklı Kap &amp; Sürüklenebilir Prob</h2>
+            <span class="badge info num" id="probeReadoutBadge">Silindir · h = 4,0 m · P = 40,0 kPa</span>
+          </div>
+
+          <div class="stage-box">
+            <svg id="liquidSvg" class="stage-svg" viewBox="0 0 660 270" role="img" aria-label="Üç farklı kapta sıvı basıncı">
+              <rect x="0" y="0" width="660" height="270" fill="#faf9f5" />
+              <!-- Serbest sıvı yüzeyi (h = 0 m) -->
+              <line x1="30" y1="45" x2="630" y2="45" stroke="#2563eb" stroke-dasharray="6 4" stroke-width="1.5" />
+              <text x="34" y="37" fill="#2563eb" font-size="12" font-weight="700">h = 0 m (açık yüzey)</text>
+              <text x="34" y="242" fill="#475569" font-size="12" font-weight="700">h = 10 m</text>
+
+              <!-- 1. Silindir -->
+              <polygon id="fillV0" points="65,45 185,45 185,235 65,235" fill="#93c5fd" fill-opacity="0.65" />
+              <polyline points="65,30 65,235 185,235 185,30" fill="none" stroke="#1e293b" stroke-width="3" />
+              <text x="125" y="258" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700">Silindir</text>
+
+              <!-- 2. Yukarı genişleyen -->
+              <polygon id="fillV1" points="245,45 415,45 375,235 285,235" fill="#93c5fd" fill-opacity="0.65" />
+              <polyline points="242,30 285,235 375,235 418,30" fill="none" stroke="#1e293b" stroke-width="3" />
+              <text x="330" y="258" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700">Yukarı Genişleyen</text>
+
+              <!-- 3. Yukarı daralan -->
+              <polygon id="fillV2" points="495,45 575,45 615,235 455,235" fill="#93c5fd" fill-opacity="0.65" />
+              <polyline points="498,30 455,235 615,235 572,30" fill="none" stroke="#1e293b" stroke-width="3" />
+              <text x="535" y="258" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700">Yukarı Daralan</text>
+
+              <!-- Eşit derinlik kılavuz çizgisi -->
+              <line id="depthGuide" x1="45" y1="121" x2="625" y2="121" stroke="#ea580c" stroke-dasharray="4 4" stroke-width="1.5" />
+
+              <!-- Sürüklenebilir basınç probu -->
+              <g id="probeGroup" style="cursor: grab;">
+                <line id="probeCable" x1="125" y1="18" x2="125" y2="121" stroke="#1e293b" stroke-width="2.5" />
+                <circle id="probeDot" cx="125" cy="121" r="13" fill="#ea580c" stroke="#fff" stroke-width="3" />
+                <text id="probeTag" x="125" y="125" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">P</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="metrics-grid num">
+            <div class="metric">
+              <div class="metric-k">Silindir (h derinliği)</div>
+              <div class="metric-v" id="pVessel0">40,0 kPa</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Yukarı Genişleyen</div>
+              <div class="metric-v" id="pVessel1">40,0 kPa</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Yukarı Daralan</div>
+              <div class="metric-v" id="pVessel2">40,0 kPa</div>
+            </div>
+          </div>
+
+          <div class="section-gap">
+            <div class="card-header">
+              <h3>Hidrolik Kriko (Pascal İlkesi)</h3>
+              <span class="badge ok num" id="hydWorkBadge">F₁·h₁ = 20,0 J = F₂·h₂</span>
+            </div>
+
+            <div class="stage-box">
+              <svg id="hydraulicSvg" class="stage-svg" viewBox="0 0 660 220" role="img" aria-label="Hidrolik kriko düzeneği">
+                <rect x="0" y="0" width="660" height="220" fill="#faf8f2" />
+                <!-- Alt bağlantı borusu ve hidrolik yağ -->
+                <path d="M 110 175 L 550 175 L 550 202 L 110 202 Z" fill="#93c5fd" stroke="#182230" stroke-width="2" />
+                <!-- Tek yönlü çek valf göstergesi -->
+                <rect x="278" y="177" width="34" height="23" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8" />
+                <polygon points="289,182 303,188.5 289,195" fill="#1d4ed8" />
+                <!-- Sol silindir -->
+                <rect id="hydFluid1" x="110" y="95" width="70" height="82" fill="#93c5fd" />
+                <polyline points="110,35 110,202 180,202 180,35" fill="none" stroke="#182230" stroke-width="3" />
+                <!-- Sağ silindir -->
+                <rect id="hydFluid2" x="410" y="115" width="140" height="62" fill="#93c5fd" />
+                <polyline points="410,35 410,202 550,202 550,35" fill="none" stroke="#182230" stroke-width="3" />
+                <!-- Sol piston ve kol -->
+                <rect id="hydRod1" x="139" y="42" width="12" height="40" rx="3" fill="#64748b" />
+                <rect id="hydPiston1" x="112" y="81" width="66" height="14" rx="3" fill="#ea580c" />
+                <text id="hydLabel1" x="145" y="70" text-anchor="middle" fill="#ea580c" font-size="13" font-weight="700">F₁ = 100 N</text>
+                <!-- Sağ piston ve yük platformu -->
+                <rect id="hydRod2" x="472" y="64" width="16" height="38" rx="3" fill="#64748b" />
+                <rect id="hydDeck2" x="432" y="56" width="96" height="9" rx="3" fill="#182230" />
+                <rect id="hydPiston2" x="412" y="101" width="136" height="14" rx="3" fill="#059669" />
+                <text id="hydLabel2" x="480" y="90" text-anchor="middle" fill="#059669" font-size="13" font-weight="700">F₂ = 500 N</text>
+                <!-- Yol bilgisi -->
+                <text id="hydMoveNote" x="295" y="150" text-anchor="middle" fill="#182230" font-size="13" font-weight="700">h₁ = 0,20 m ↓  |  h₂ = 0,04 m ↑</text>
+              </svg>
+            </div>
+
+            <div class="metrics-grid num">
+              <div class="metric">
+                <div class="metric-k">Çıkış Kuvveti (F₂)</div>
+                <div class="metric-v" id="hydF2Val">500 N</div>
+              </div>
+              <div class="metric">
+                <div class="metric-k">Büyük Piston Yükselişi (h₂)</div>
+                <div class="metric-v" id="hydH2Val">0,04 m</div>
+              </div>
+              <div class="metric">
+                <div class="metric-k">Kuvvet Kazancı (F₂/F₁)</div>
+                <div class="metric-v" id="hydGainVal">5,00×</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="quest-strip" id="strip-liquid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 3: AÇIK HAVA & GAZ BASINCI -->
+    <section id="tab-air" class="panel">
+      <div class="lab-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Açık Hava &amp; Gaz Kontrolleri</h2>
+            <button type="button" id="resetAir">Sıfırla</button>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="altitudeRange">Rakım</label>
+              <span class="value-tag num" id="altitudeVal">0 m</span>
+            </div>
+            <input type="range" id="altitudeRange" min="0" max="5000" step="100" value="0" />
+            <div class="preset-row" style="margin-top:6px;">
+              <button type="button" data-alt="0">Deniz Seviyesi (0 m)</button>
+              <button type="button" data-alt="4200">Yüksek Rakım (4200 m)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="sipStrength">Pipette Ağız İçi Basınç Düşüşü</label>
+              <span class="value-tag num" id="sipStrengthVal">8 kPa</span>
+            </div>
+            <input type="range" id="sipStrength" min="0" max="15" step="0.5" value="8" />
+            <p class="note-muted" style="margin:6px 0 0;">
+              Yüksek rakımda dış hava itişi zayıfladığı için aynı nefesle sıvının yükseliş payı daralır.
+            </p>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="gasVolume">Kapalı Kap Hacmi (V)</label>
+              <span class="value-tag num" id="gasVolumeVal">1,00 L</span>
+            </div>
+            <input type="range" id="gasVolume" min="0.40" max="1.60" step="0.05" value="1.00" />
+          </div>
+
+          <div class="rule-wrap">
+            <button type="button" class="rule-toggle" data-rule="ruleAir">Kuralı Aç</button>
+            <div class="rule-box" id="ruleAir">
+              <div class="formula-line">P_açık = h_Hg · d_Hg · g &nbsp;|&nbsp; P · V = sabit (sabit T)</div>
+              <p style="margin:0;">
+                Vakum ya da pipet sıvıyı "çekmez". Ağız içi basınç düşünce bardak yüzeyine bastıran açık hava basıncı sıvıyı yukarı iter. Kapalı kapta hacim küçülünce taneciklerin duvara çarpma sıklığı ve basınç artar.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="split-two">
+            <div>
+              <div class="card-header">
+                <h3>Torricelli Barometresi</h3>
+                <span class="badge info num" id="baroCmHg">76,0 cmHg</span>
+              </div>
+              <div class="stage-box">
+                <svg class="stage-svg" viewBox="0 0 300 250" role="img" aria-label="Cıvalı barometre">
+                  <rect x="0" y="0" width="300" height="250" fill="#faf9f5" />
+                  <!-- Çanak ve cıva -->
+                  <rect x="45" y="190" width="210" height="45" fill="#94a3b8" stroke="#1e293b" stroke-width="2" />
+                  <!-- Cam tüp -->
+                  <rect x="132" y="20" width="36" height="185" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="2.5" />
+                  <text x="150" y="38" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700">Boşluk</text>
+                  <!-- Cıva sütunu -->
+                  <rect id="baroMercury" x="135" y="52" width="30" height="153" fill="#64748b" />
+                  <!-- Açık hava okları -->
+                  <line x1="80" y1="138" x2="80" y2="182" stroke="#2563eb" stroke-width="3.5" />
+                  <polygon points="73,178 87,178 80,190" fill="#2563eb" />
+                  <text x="80" y="128" text-anchor="middle" fill="#2563eb" font-size="12" font-weight="700">P_açık</text>
+                  <text id="baroColText" x="222" y="122" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="700">76,0 cm</text>
+                </svg>
+              </div>
+            </div>
+
+            <div>
+              <div class="card-header">
+                <h3>Pipet Nasıl Çalışır?</h3>
+                <span class="badge warn num" id="strawDiffBadge">ΔP = 8,0 kPa</span>
+              </div>
+              <div class="stage-box">
+                <svg class="stage-svg" viewBox="0 0 300 250" role="img" aria-label="Pipette açık hava itişi">
+                  <rect x="0" y="0" width="300" height="250" fill="#faf9f5" />
+                  <!-- Bardak -->
+                  <rect x="70" y="135" width="160" height="98" fill="#bfdbfe" />
+                  <polyline points="70,95 70,233 230,233 230,95" fill="none" stroke="#1e293b" stroke-width="3" />
+                  <!-- Pipet -->
+                  <rect x="140" y="22" width="20" height="190" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                  <rect id="strawFluid" x="142" y="88" width="16" height="124" fill="#2563eb" />
+                  <!-- Dış açık hava itiş oku -->
+                  <line x1="98" y1="88" x2="98" y2="127" stroke="#059669" stroke-width="4" />
+                  <polygon points="91,123 105,123 98,135" fill="#059669" />
+                  <text x="96" y="78" text-anchor="middle" fill="#059669" font-size="11" font-weight="700">Açık hava iter</text>
+                  <!-- Ağız içi düşük basınç oku -->
+                  <line x1="150" y1="62" x2="150" y2="32" stroke="#ea580c" stroke-width="3" stroke-dasharray="4 3" />
+                  <polygon points="145,35 155,35 150,25" fill="#ea580c" />
+                  <!-- Ağız içi düşük basınç etiketi -->
+                  <text id="mouthPressureLabel" x="224" y="46" text-anchor="middle" fill="#ea580c" font-size="11" font-weight="700">Ağız: 93,3 kPa</text>
+                  <text id="outsidePressureLabel" x="224" y="64" text-anchor="middle" fill="#059669" font-size="11" font-weight="700">Dış: 101,3 kPa</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-gap">
+            <div class="card-header">
+              <h3>Kapalı Kapta Hareketli Piston &amp; Gaz Tanecikleri</h3>
+              <span class="badge info num" id="gasReadoutBadge">P = 100 kPa · V = 1,00 L</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="gasCanvas"></canvas>
+            </div>
+          </div>
+
+          <div class="metrics-grid num">
+            <div class="metric">
+              <div class="metric-k">Açık Hava Basıncı</div>
+              <div class="metric-v" id="airKpaVal">101,3 kPa</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Pipette Sıvı Sütunu</div>
+              <div class="metric-v" id="strawRiseVal">0,80 m</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Duvar Çarpışma Hızı</div>
+              <div class="metric-v" id="collisionRateVal">0 /s</div>
+            </div>
+          </div>
+
+          <div class="quest-strip" id="strip-air"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 4: BERNOULLI İLKESİ -->
+    <section id="tab-bernoulli" class="panel">
+      <div class="lab-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Bernoulli Kontrolleri</h2>
+            <button type="button" id="resetBernoulli">Sıfırla</button>
+          </div>
+
+          <div class="control-group">
+            <div class="slider-label">
+              <label for="flowSpeed">Geniş Bölge Akış Hızı (v₁)</label>
+              <span class="value-tag num" id="flowSpeedVal">2,0 m/s</span>
+            </div>
+            <input type="range" id="flowSpeed" min="0.5" max="5.0" step="0.1" value="2.0" />
+            <div class="preset-row" style="margin-top:6px;">
+              <button type="button" data-flow="1.0">Yavaş Akış (1,0 m/s)</button>
+              <button type="button" data-flow="4.5">Hızlı Akış (4,5 m/s)</button>
+            </div>
+          </div>
+
+          <div class="rule-wrap">
+            <button type="button" class="rule-toggle" data-rule="ruleBernoulli">Kuralı Aç</button>
+            <div class="rule-box" id="ruleBernoulli">
+              <div class="formula-line">A₁·v₁ = A₂·v₂ &nbsp;|&nbsp; P₁ + ½ρv₁² = P₂ + ½ρv₂²</div>
+              <p style="margin:0;">
+                Boru daraldığında akışkan hızlanır (v₂ &gt; v₁). Hızın arttığı dar boğazda akışkan basıncı düşer (P₂ &lt; P₁); U-borudaki seviye farkı bu basınç düşüşünü gösterir.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Daralan Venturi Borusu &amp; U-Boru</h2>
+            <span class="badge warn num" id="bernoulliDeltaBadge">ΔP = 15,0 kPa</span>
+          </div>
+
+          <div class="canvas-wrap" style="height: 290px;">
+            <canvas id="bernoulliCanvas"></canvas>
+          </div>
+
+          <div class="metrics-grid num">
+            <div class="metric">
+              <div class="metric-k">Geniş Bölge Hızı (v₁)</div>
+              <div class="metric-v" id="bernV1">2,0 m/s</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Dar Boğaz Hızı (v₂ = 2v₁)</div>
+              <div class="metric-v" id="bernV2">4,0 m/s</div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">Basınç Farkı (P₁ − P₂)</div>
+              <div class="metric-v" id="bernDP">6,0 kPa</div>
+            </div>
+          </div>
+
+          <div class="quest-strip" id="strip-bernoulli"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEKME 5: ÖDEV & TEKRAR -->
+    <section id="tab-homework" class="panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Keşif Görevleri (8 Otomatik Görev)</h2>
+          <span class="badge ok num" id="questSummaryBadge">0 / 8 tamamlandı</span>
+        </div>
+        <div class="quest-list" id="fullQuestList"></div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header">
+          <h2>Günlük Yaşam Tekrar Testi (8 Soru)</h2>
+          <span class="badge info num" id="quizScoreBadge">0 / 8 doğru</span>
+        </div>
+        <p class="note-muted" style="margin-top:0;">
+          Yanlış cevap verdiğinde doğru seçenek söylenmez; ilgili deney sekmesine götüren kısa bir ipucu açılır.
+        </p>
+        <div id="quizContainer"></div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-header">
+          <h2>Öğrenci Bilgisi &amp; Ödev Özeti</h2>
+          <span class="note-muted num" id="lastStudyText">Son çalışma: —</span>
+        </div>
+        <div class="input-row">
+          <div>
+            <label for="studentName" style="font-weight:600;">Öğrenci Adı Soyadı</label>
+            <input type="text" id="studentName" placeholder="Örn. Elif Kaya" />
+          </div>
+          <div>
+            <label for="studentClass" style="font-weight:600;">Şube</label>
+            <input type="text" id="studentClass" placeholder="Örn. 10-B" />
+          </div>
+        </div>
+
+        <textarea id="summaryOutput" rows="5" readonly></textarea>
+
+        <div class="toolbar-actions" style="margin-top:10px;">
+          <button type="button" class="emerald" id="btnCopySummary">Ödev Özetini Kopyala</button>
+          <span class="note-muted" id="copyStatus"></span>
+          <button type="button" class="ghost-danger" id="btnAskResetAll">Tüm İlerlemeyi Sıfırla</button>
+        </div>
+
+        <div class="confirm-bar" id="confirmResetBar">
+          <span>Görevler, test cevapları, öğrenci bilgisi ve tarih temizlensin mi?</span>
+          <div class="toolbar-actions">
+            <button type="button" class="ghost-danger" id="btnConfirmResetAll">Evet, Temizle</button>
+            <button type="button" id="btnCancelResetAll">Vazgeç</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const G = 10; // m/s^2
+      const STORAGE_KEY = "fizik10_basinc_lab_v1";
+
+      const LIQUIDS = {
+        water: { name: "Su", density: 1000, color: "#60a5fa" },
+        oil: { name: "Zeytinyağı", density: 900, color: "#facc15" },
+        mercury: { name: "Cıva", density: 13600, color: "#94a3b8" }
+      };
+
+      const VESSEL_NAMES = ["Silindir", "Yukarı Genişleyen", "Yukarı Daralan"];
+      const VESSEL_CENTERS = [125, 330, 535];
+
+      const SOLID_PRESETS = {
+        thumbtack: { label: "Raptiye", mass: 1, area: 0.01 },
+        sneaker: { label: "Spor Ayakkabı", mass: 60, area: 0.04 },
+        snowshoe: { label: "Kar Ayakkabısı", mass: 60, area: 0.30 }
+      };
+
+      const QUEST_DEFS = [
+        { id: "solid_ratio", tab: "solid", title: "Oranı Koru", desc: "Referans aldıktan sonra F ve S'yi değiştirip basıncı sabit tut." },
+        { id: "solid_presets", tab: "solid", title: "Nesne Kıyasla", desc: "Raptiye ve Kar Ayakkabısı hazır ayarlarını karşılaştır." },
+        { id: "liquid_probe", tab: "liquid", title: "Kap Şeklini Test Et", desc: "Probu en az 2 farklı kapta aynı derinlikte incele." },
+        { id: "liquid_hydraulic", tab: "liquid", title: "Hidrolik İş Eşitliği", desc: "S₂ > S₁ yapıp F₂ > F₁ iken h₂ < h₁ olduğunu gör." },
+        { id: "air_altitude", tab: "air", title: "Yüksek Rakım & Pipet", desc: "Rakımı 3000 m üzerine çıkarıp barometre ve pipeti incele." },
+        { id: "gas_piston", tab: "air", title: "Pistonu Sıkıştır", desc: "Kapalı kap hacmini 0,60 L veya altına indir." },
+        { id: "bernoulli_compare", tab: "bernoulli", title: "Hız Farkı Dene", desc: "Hem yavaş (≤ 1,5 m/s) hem hızlı (≥ 4,0 m/s) akışı dene." },
+        { id: "bernoulli_rule", tab: "bernoulli", title: "Venturi Kuralını Aç", desc: "Bernoulli sekmesinde Kuralı Aç ile ilişkiyi kontrol et." }
+      ];
+
+      const QUIZ_DEFS = [
+        {
+          id: "q1",
+          topic: "Katı Basıncı",
+          tab: "solid",
+          q: "Karda yürürken geniş tabanlı kar ayakkabısı giymek neden batmayı azaltır?",
+          opts: [
+            "Ağırlığı azalttığı için",
+            "Aynı ağırlığı daha büyük temas alanına yaydığı için",
+            "Yerçekimi ivmesini küçülttüğü için",
+            "Sürtünmeyi sıfırladığı için"
+          ],
+          correct: 1,
+          hint: "Katı Basıncı sekmesinde Spor Ayakkabı ile Kar Ayakkabısı'nın kütle ve alan değerlerini kıyasla."
+        },
+        {
+          id: "q2",
+          topic: "Katı Basıncı",
+          tab: "solid",
+          q: "Bir bloğun ağırlığı 2 katına çıkarılıp temas alanı da 2 katına çıkarılırsa zemine yaptığı basınç nasıl değişir?",
+          opts: [
+            "4 katına çıkar",
+            "Yarıya iner",
+            "Değişmez",
+            "2 katına çıkar"
+          ],
+          correct: 2,
+          hint: "Katı Basıncı sekmesinde referans al, sonra kütle ve alanı aynı oranda artır."
+        },
+        {
+          id: "q3",
+          topic: "Sıvı Basıncı",
+          tab: "liquid",
+          q: "Aynı sıvıyla dolu silindir, yukarı genişleyen ve yukarı daralan kaplarda eşit derinlikteki basınçlar nasıldır?",
+          opts: [
+            "Yukarı genişleyende en büyüktür",
+            "Sıvı hacmi en çok olanda en büyüktür",
+            "Üçünde de eşittir",
+            "Yukarı daralanda en küçüktür"
+          ],
+          correct: 2,
+          hint: "Sıvı Basıncı sekmesinde probu 3 kap arasında aynı derinlikte gezdir."
+        },
+        {
+          id: "q4",
+          topic: "Sıvı Basıncı",
+          tab: "liquid",
+          q: "Eşit derinlikte su dolu havuz ile zeytinyağı dolu tank kıyaslandığında taban basıncı neden farklıdır?",
+          opts: [
+            "Sıvı yoğunlukları farklı olduğu için",
+            "Havuz daha geniş olduğu için",
+            "Zeytinyağı daha yavaş aktığı için",
+            "Kap duvarları daha kalın olduğu için"
+          ],
+          correct: 0,
+          hint: "Sıvı Basıncı sekmesinde derinliği sabit tutup Su ve Zeytinyağı arasında geçiş yap."
+        },
+        {
+          id: "q5",
+          topic: "Pascal & Hidrolik",
+          tab: "liquid",
+          q: "Oto tamir krikosunda küçük kuvvetle ağır araç kaldırılırken neden küçük piston daha uzun yol alır?",
+          opts: [
+            "Sıvı sıkıştığı için",
+            "Kuvvet kazancı olsa da iş/enerji kazancı olmadığı için",
+            "Büyük pistonda basınç daha küçük olduğu için",
+            "Yerçekimi büyük pistonda ters yönde etki ettiği için"
+          ],
+          correct: 1,
+          hint: "Hidrolik kriko bölümünde S₂ > S₁ yapıp h₁, h₂ ve F₁·h₁ = F₂·h₂ değerlerine bak."
+        },
+        {
+          id: "q6",
+          topic: "Açık Hava Basıncı",
+          tab: "air",
+          q: "Pipetle meyve suyu içerken sıvıyı bardağın içinden yukarı çıkaran temel etki nedir?",
+          opts: [
+            "Pipetin sıvıyı mıknatıs gibi çekmesi",
+            "Ağız içi basınç düşünce dış açık hava basıncının sıvıyı itmesi",
+            "Sıvının kendi kendine hafiflemesi",
+            "Pipet duvarının sıvıyı yukarı kaldırması"
+          ],
+          correct: 1,
+          hint: "Açık Hava sekmesindeki Pipet Nasıl Çalışır? kesitinde dış ve ağız içi basınç oklarını incele."
+        },
+        {
+          id: "q7",
+          topic: "Kapalı Kap Gazı",
+          tab: "air",
+          q: "Sıcaklık sabitken şırınga ucu kapatılıp piston içeri itildiğinde gaz basıncı neden artar?",
+          opts: [
+            "Tanecik kütlesi büyüdüğü için",
+            "Hacim küçülünce duvara çarpma sıklığı arttığı için",
+            "Açık hava içeri dolduğu için",
+            "Tanecikler durduğu için"
+          ],
+          correct: 1,
+          hint: "Açık Hava & Gaz sekmesinde kapalı kap hacmini küçültüp tanecik çarpışmalarını izle."
+        },
+        {
+          id: "q8",
+          topic: "Bernoulli İlkesi",
+          tab: "bernoulli",
+          q: "Rüzgarlı havada iki bina arasındaki dar geçitte hava hızlanırken basınç nasıl değişir?",
+          opts: [
+            "Artar",
+            "Düşer",
+            "Sıfır olur",
+            "Hızdan etkilenmez"
+          ],
+          correct: 1,
+          hint: "Bernoulli sekmesinde akış hızını artırıp dar boğazdaki U-boru seviyesini gözlemle."
+        }
+      ];
+
+      function fmtTr(value, digits) {
+        if (!Number.isFinite(value)) return "0";
+        return value.toLocaleString("tr-TR", {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits
+        });
+      }
+
+      function safeDiv(a, b, fallback) {
+        if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(b) < 1e-9) {
+          return fallback === undefined ? 0 : fallback;
+        }
+        return a / b;
+      }
+
+      function defaultSaved() {
+        return {
+          quests: {},
+          quizAnswers: {},
+          studentName: "",
+          studentClass: "",
+          lastStudy: ""
+        };
+      }
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultSaved();
+          const parsed = JSON.parse(raw);
+          return {
+            quests: parsed && typeof parsed.quests === "object" && parsed.quests ? parsed.quests : {},
+            quizAnswers: parsed && typeof parsed.quizAnswers === "object" && parsed.quizAnswers ? parsed.quizAnswers : {},
+            studentName: typeof parsed.studentName === "string" ? parsed.studentName : "",
+            studentClass: typeof parsed.studentClass === "string" ? parsed.studentClass : "",
+            lastStudy: typeof parsed.lastStudy === "string" ? parsed.lastStudy : ""
+          };
+        } catch (err) {
+          return defaultSaved();
+        }
+      }
+
+      const saved = loadSaved();
+
+      function touchStudy() {
+        saved.lastStudy = new Date().toLocaleDateString("tr-TR");
+      }
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        } catch (err) {
+          // Depolama kısıtlıysa sessizce devam et
+        }
+      }
+
+      function completeQuest(id) {
+        if (!saved.quests[id]) {
+          saved.quests[id] = true;
+          touchStudy();
+          persist();
+          renderQuestsAndSummary();
+        }
+      }
+
+      // Uygulama durumu
+      const state = {
+        activeTab: "solid",
+        solid: {
+          mass: 20,
+          area: 0.10,
+          label: "Blok",
+          refF: 200,
+          refS: 0.10,
+          refTouched: false,
+          presetsUsed: {}
+        },
+        liquid: {
+          depth: 4.0,
+          type: "water",
+          vessel: 0,
+          vesselsVisited: { 0: true },
+          hydS1: 0.02,
+          hydS2: 0.10,
+          hydF1: 100,
+          hydH1: 0.20
+        },
+        air: {
+          altitude: 0,
+          sip: 8.0,
+          volume: 1.00
+        },
+        bernoulli: {
+          v1: 2.0,
+          sawSlow: false,
+          sawFast: false
+        }
+      };
+
+      // Sekme geçişleri
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabId);
+        });
+        document.querySelectorAll(".panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "tab-" + tabId);
+        });
+        if (tabId === "air") resizeGasCanvas();
+        if (tabId === "bernoulli") resizeBernoulliCanvas();
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Tahta Modu & Formül Gizle
+      const btnBoardMode = document.getElementById("btnBoardMode");
+      btnBoardMode.addEventListener("click", () => {
+        const on = document.body.classList.toggle("board-mode");
+        btnBoardMode.classList.toggle("active", on);
+      });
+
+      const btnHideHints = document.getElementById("btnHideHints");
+      btnHideHints.addEventListener("click", () => {
+        const on = document.body.classList.toggle("hide-hints");
+        btnHideHints.classList.toggle("active", on);
+      });
+
+      // Kuralı Aç düğmeleri
+      document.querySelectorAll(".rule-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const box = document.getElementById(btn.dataset.rule);
+          if (!box) return;
+          const isOpen = box.classList.toggle("open");
+          btn.textContent = isOpen ? "Kuralı Kapat" : "Kuralı Aç";
+          if (isOpen && btn.dataset.rule === "ruleBernoulli") {
+            completeQuest("bernoulli_rule");
+          }
+        });
+      });
+
+      // ---------------- SEKME 1: KATI BASINCI ----------------
+      const solidMassEl = document.getElementById("solidMass");
+      const solidAreaEl = document.getElementById("solidArea");
+
+      function renderSolidObjectArt(label, x, y, w, h, contactY) {
+        const host = document.getElementById("solidObjectArt");
+        const cx = x + w / 2;
+
+        if (label === "Raptiye") {
+          const capW = Math.max(54, w + 32);
+          const capY = Math.max(46, contactY - 92);
+          const gripY = capY + 18;
+          host.innerHTML =
+            "<rect x='" + (cx - capW / 2).toFixed(1) + "' y='" + capY.toFixed(1) + "' width='" + capW.toFixed(1) + "' height='18' rx='7' fill='#ea580c' stroke='#9a3412' stroke-width='2' />" +
+            "<rect x='" + (cx - 14).toFixed(1) + "' y='" + gripY.toFixed(1) + "' width='28' height='30' rx='5' fill='#fb923c' stroke='#9a3412' stroke-width='2' />" +
+            "<polygon points='" + (cx - 6).toFixed(1) + "," + (gripY + 30).toFixed(1) + " " + (cx + 6).toFixed(1) + "," + (gripY + 30).toFixed(1) + " " + cx.toFixed(1) + "," + contactY.toFixed(1) + "' fill='url(#metalGrad)' stroke='#334155' stroke-width='1.8' />" +
+            "<text x='" + cx.toFixed(1) + "' y='" + (capY + 13).toFixed(1) + "' text-anchor='middle' fill='#fff' font-size='11' font-weight='800'>Raptiye</text>";
+          return;
+        }
+
+        if (label === "Spor Ayakkabı") {
+          const soleH = 16;
+          const bodyTop = contactY - 72;
+          let treads = "";
+          for (let tx = x + 8; tx < x + w - 8; tx += 14) {
+            treads += "<rect x='" + tx.toFixed(1) + "' y='" + (contactY - 5).toFixed(1) + "' width='8' height='5' rx='1.5' fill='#182230' />";
+          }
+          host.innerHTML =
+            "<path d='M " + (x + 6).toFixed(1) + " " + (contactY - soleH).toFixed(1) +
+            " L " + (x + 12).toFixed(1) + " " + bodyTop.toFixed(1) +
+            " L " + (cx - 4).toFixed(1) + " " + (bodyTop + 8).toFixed(1) +
+            " Q " + (x + w - 4).toFixed(1) + " " + (contactY - 38).toFixed(1) + " " + (x + w - 2).toFixed(1) + " " + (contactY - soleH).toFixed(1) + " Z' fill='#1d4ed8' stroke='#1e3a8a' stroke-width='2.2' />" +
+            "<rect x='" + x.toFixed(1) + "' y='" + (contactY - soleH).toFixed(1) + "' width='" + w.toFixed(1) + "' height='" + (soleH - 3).toFixed(1) + "' rx='5' fill='#f8fafc' stroke='#334155' stroke-width='2' />" +
+            treads +
+            "<text x='" + cx.toFixed(1) + "' y='" + (contactY - 30).toFixed(1) + "' text-anchor='middle' fill='#fff' font-size='11' font-weight='700'>Spor</text>";
+          return;
+        }
+
+        if (label === "Kar Ayakkabısı") {
+          const frameTop = contactY - 26;
+          let mesh = "";
+          for (let mx = x + 18; mx < x + w - 12; mx += 18) {
+            mesh += "<line x1='" + mx.toFixed(1) + "' y1='" + frameTop.toFixed(1) + "' x2='" + mx.toFixed(1) + "' y2='" + (contactY - 2).toFixed(1) + "' stroke='#059669' stroke-width='1.8' />";
+          }
+          host.innerHTML =
+            "<rect x='" + x.toFixed(1) + "' y='" + frameTop.toFixed(1) + "' width='" + w.toFixed(1) + "' height='24' rx='12' fill='#ecfdf5' stroke='#059669' stroke-width='3' />" +
+            mesh +
+            "<rect x='" + (cx - 34).toFixed(1) + "' y='" + (frameTop - 32).toFixed(1) + "' width='68' height='32' rx='8' fill='#334155' stroke='#182230' stroke-width='2' />" +
+            "<text x='" + cx.toFixed(1) + "' y='" + (frameTop - 12).toFixed(1) + "' text-anchor='middle' fill='#fff' font-size='11' font-weight='700'>Kar</text>";
+          return;
+        }
+
+        host.innerHTML =
+          "<rect id='solidBlock' x='" + x.toFixed(1) + "' y='" + y.toFixed(1) + "' width='" + w.toFixed(1) + "' height='" + h.toFixed(1) + "' rx='10' fill='#dbeafe' stroke='#1d4ed8' stroke-width='2.5' />" +
+          "<text id='solidBlockLabel' x='" + cx.toFixed(1) + "' y='" + (y + h / 2 + 5).toFixed(1) + "' text-anchor='middle' fill='#182230' font-size='15' font-weight='700'>" + label + "</text>";
+      }
+
+      function updateSolid() {
+        const m = Math.max(1, Math.min(100, Number(state.solid.mass) || 1));
+        const s = Math.max(0.01, Math.min(0.50, Number(state.solid.area) || 0.01));
+        const F = m * G;
+        const P = safeDiv(F, s, 0);
+
+        solidMassEl.value = String(m);
+        solidAreaEl.value = s.toFixed(2);
+        document.getElementById("solidMassVal").textContent = fmtTr(m, 0) + " kg";
+        document.getElementById("solidAreaVal").textContent = fmtTr(s, 2) + " m²";
+        document.getElementById("solidForceVal").textContent = fmtTr(F, 0) + " N";
+        document.getElementById("solidPressureVal").textContent = fmtTr(P, 0) + " Pa";
+
+        const fRatio = safeDiv(F, state.solid.refF, 1);
+        const sRatio = safeDiv(s, state.solid.refS, 1);
+        const pRef = safeDiv(state.solid.refF, state.solid.refS, P);
+        const samePressure = Math.abs(P - pRef) <= Math.max(25, pRef * 0.03);
+        const changedBoth = Math.abs(fRatio - 1) > 0.15 && Math.abs(sRatio - 1) > 0.15;
+
+        document.getElementById("solidRatioVal").textContent = fmtTr(fRatio, 2) + " / " + fmtTr(sRatio, 2);
+        const ratioBadge = document.getElementById("solidRatioBadge");
+        if (samePressure && changedBoth) {
+          ratioBadge.className = "badge ok num";
+          ratioBadge.textContent = "Aynı oran! Basınç sabit: " + fmtTr(P, 0) + " Pa";
+          if (state.solid.refTouched) completeQuest("solid_ratio");
+        } else {
+          ratioBadge.className = "badge info num";
+          ratioBadge.textContent =
+            "Referans: F₀ = " + fmtTr(state.solid.refF, 0) + " N, S₀ = " + fmtTr(state.solid.refS, 2) + " m²";
+        }
+
+        // Canlı SVG güncellemesi (taşma yok)
+        const blockW = Math.max(46, Math.min(260, 46 + (s / 0.50) * 214));
+        const blockH = Math.max(58, Math.min(115, 58 + (m / 100) * 57));
+        const sink = Math.max(3, Math.min(54, Math.sqrt(P / 100000) * 54));
+        const baseGroundY = 205;
+        const contactY = baseGroundY + sink;
+        const blockX = 320 - blockW / 2;
+        const blockY = contactY - blockH;
+
+        renderSolidObjectArt(state.solid.label, blockX, blockY, blockW, blockH, contactY);
+
+        const contactLine = document.getElementById("solidContactLine");
+        contactLine.setAttribute("x1", blockX.toFixed(1));
+        contactLine.setAttribute("x2", (blockX + blockW).toFixed(1));
+        contactLine.setAttribute("y1", contactY.toFixed(1));
+        contactLine.setAttribute("y2", contactY.toFixed(1));
+
+        const leftShoulder = Math.max(35, blockX - 24);
+        const rightShoulder = Math.min(605, blockX + blockW + 24);
+        document.getElementById("solidGroundPath").setAttribute(
+          "d",
+          "M 20 205 L " + leftShoulder.toFixed(1) + " 205 " +
+          "L " + blockX.toFixed(1) + " " + contactY.toFixed(1) + " " +
+          "L " + (blockX + blockW).toFixed(1) + " " + contactY.toFixed(1) + " " +
+          "L " + rightShoulder.toFixed(1) + " 205 L 620 205 L 620 296 L 20 296 Z"
+        );
+
+        const arrowEnd = Math.max(38, blockY - 6);
+        const arrowStart = Math.max(12, arrowEnd - (26 + (m / 100) * 34));
+        document.getElementById("solidForceStem").setAttribute("y1", arrowStart.toFixed(1));
+        document.getElementById("solidForceStem").setAttribute("y2", (arrowEnd - 10).toFixed(1));
+        document.getElementById("solidForceHead").setAttribute(
+          "points",
+          "312," + (arrowEnd - 12).toFixed(1) + " 328," + (arrowEnd - 12).toFixed(1) + " 320," + arrowEnd.toFixed(1)
+        );
+        const forceText = document.getElementById("solidForceText");
+        forceText.setAttribute("y", Math.max(24, (arrowStart + arrowEnd) / 2).toFixed(1));
+        forceText.textContent = "G = " + fmtTr(F, 0) + " N";
+
+        const sinkLine = document.getElementById("solidSinkLine");
+        sinkLine.setAttribute("y2", contactY.toFixed(1));
+        const sinkText = document.getElementById("solidSinkText");
+        sinkText.setAttribute("y", Math.min(285, contactY + 4).toFixed(1));
+        sinkText.textContent = sink < 12 ? "Batma: az" : sink < 28 ? "Batma: orta" : "Batma: derin";
+      }
+
+      solidMassEl.addEventListener("input", () => {
+        state.solid.mass = Number(solidMassEl.value);
+        state.solid.label = "Blok";
+        updateSolid();
+      });
+
+      solidAreaEl.addEventListener("input", () => {
+        state.solid.area = Number(solidAreaEl.value);
+        state.solid.label = "Blok";
+        updateSolid();
+      });
+
+      document.querySelectorAll("[data-solid-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.solidPreset;
+          const preset = SOLID_PRESETS[key];
+          if (!preset) return;
+          state.solid.mass = preset.mass;
+          state.solid.area = preset.area;
+          state.solid.label = preset.label;
+          state.solid.presetsUsed[key] = true;
+          if (state.solid.presetsUsed.thumbtack && state.solid.presetsUsed.snowshoe) {
+            completeQuest("solid_presets");
+          }
+          updateSolid();
+        });
+      });
+
+      document.getElementById("btnSaveSolidRef").addEventListener("click", () => {
+        state.solid.refF = state.solid.mass * G;
+        state.solid.refS = state.solid.area;
+        state.solid.refTouched = true;
+        updateSolid();
+      });
+
+      document.getElementById("resetSolid").addEventListener("click", () => {
+        state.solid.mass = 20;
+        state.solid.area = 0.10;
+        state.solid.label = "Blok";
+        state.solid.refF = 200;
+        state.solid.refS = 0.10;
+        state.solid.refTouched = false;
+        updateSolid();
+      });
+
+      // ---------------- SEKME 2: SIVI BASINCI & PASCAL ----------------
+      const liqDepthEl = document.getElementById("liqDepth");
+      const hydS1El = document.getElementById("hydS1");
+      const hydS2El = document.getElementById("hydS2");
+      const hydF1El = document.getElementById("hydF1");
+      const hydH1El = document.getElementById("hydH1");
+
+      function updateLiquid() {
+        const h = Math.max(0, Math.min(10, Number(state.liquid.depth) || 0));
+        const liq = LIQUIDS[state.liquid.type] || LIQUIDS.water;
+        const pressureKpa = (h * liq.density * G) / 1000;
+
+        liqDepthEl.value = h.toFixed(1);
+        document.getElementById("liqDepthVal").textContent = fmtTr(h, 1) + " m";
+
+        document.querySelectorAll("[data-liquid]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.liquid === state.liquid.type);
+        });
+        document.querySelectorAll("[data-vessel]").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.vessel) === state.liquid.vessel);
+        });
+
+        ["fillV0", "fillV1", "fillV2"].forEach((id) => {
+          document.getElementById(id).setAttribute("fill", liq.color);
+        });
+
+        const probeY = 45 + (h / 10) * 190;
+        const probeX = VESSEL_CENTERS[state.liquid.vessel] || 125;
+
+        document.getElementById("depthGuide").setAttribute("y1", probeY.toFixed(1));
+        document.getElementById("depthGuide").setAttribute("y2", probeY.toFixed(1));
+        document.getElementById("probeCable").setAttribute("x1", String(probeX));
+        document.getElementById("probeCable").setAttribute("x2", String(probeX));
+        document.getElementById("probeCable").setAttribute("y2", probeY.toFixed(1));
+        document.getElementById("probeDot").setAttribute("cx", String(probeX));
+        document.getElementById("probeDot").setAttribute("cy", probeY.toFixed(1));
+        document.getElementById("probeTag").setAttribute("x", String(probeX));
+        document.getElementById("probeTag").setAttribute("y", (probeY + 4).toFixed(1));
+
+        const formattedP = fmtTr(pressureKpa, 1) + " kPa";
+        document.getElementById("pVessel0").textContent = formattedP;
+        document.getElementById("pVessel1").textContent = formattedP;
+        document.getElementById("pVessel2").textContent = formattedP;
+        document.getElementById("probeReadoutBadge").textContent =
+          VESSEL_NAMES[state.liquid.vessel] + " · h = " + fmtTr(h, 1) + " m · P = " + formattedP;
+
+        if (h >= 1 && Object.keys(state.liquid.vesselsVisited).length >= 2) {
+          completeQuest("liquid_probe");
+        }
+
+        // Hidrolik kriko hesapları
+        const S1 = Math.max(0.01, Number(state.liquid.hydS1) || 0.01);
+        const S2 = Math.max(0.02, Number(state.liquid.hydS2) || 0.02);
+        const F1 = Math.max(20, Number(state.liquid.hydF1) || 20);
+        const h1 = Math.max(0.05, Number(state.liquid.hydH1) || 0.05);
+
+        const gain = safeDiv(S2, S1, 1);
+        const F2 = F1 * gain;
+        const h2 = safeDiv(h1, gain, 0);
+        const W1 = F1 * h1;
+        const W2 = F2 * h2;
+
+        hydS1El.value = S1.toFixed(2);
+        hydS2El.value = S2.toFixed(2);
+        hydF1El.value = String(F1);
+        hydH1El.value = h1.toFixed(2);
+
+        document.getElementById("hydS1Val").textContent = fmtTr(S1, 2) + " m²";
+        document.getElementById("hydS2Val").textContent = fmtTr(S2, 2) + " m²";
+        document.getElementById("hydF1Val").textContent = fmtTr(F1, 0) + " N";
+        document.getElementById("hydH1Val").textContent = fmtTr(h1, 2) + " m";
+        document.getElementById("hydF2Val").textContent = fmtTr(F2, 0) + " N";
+        document.getElementById("hydH2Val").textContent = fmtTr(h2, 2) + " m";
+        document.getElementById("hydGainVal").textContent = fmtTr(gain, 2) + "×";
+        document.getElementById("hydWorkBadge").textContent =
+          "F₁·h₁ = " + fmtTr(W1, 1) + " J = F₂·h₂ (" + fmtTr(W2, 1) + " J)";
+
+        const p1Y = Math.max(55, Math.min(148, 70 + h1 * 180));
+        const p2Y = Math.max(55, Math.min(148, 125 - Math.min(60, h2 * 180)));
+
+        document.getElementById("hydRod1").setAttribute("y", Math.max(20, p1Y - 39).toFixed(1));
+        document.getElementById("hydPiston1").setAttribute("y", p1Y.toFixed(1));
+        document.getElementById("hydFluid1").setAttribute("y", (p1Y + 14).toFixed(1));
+        document.getElementById("hydFluid1").setAttribute("height", Math.max(10, 177 - (p1Y + 14)).toFixed(1));
+        document.getElementById("hydLabel1").setAttribute("y", Math.max(20, p1Y - 45).toFixed(1));
+        document.getElementById("hydLabel1").textContent = "F₁ = " + fmtTr(F1, 0) + " N";
+
+        document.getElementById("hydRod2").setAttribute("y", Math.max(26, p2Y - 37).toFixed(1));
+        document.getElementById("hydDeck2").setAttribute("y", Math.max(18, p2Y - 45).toFixed(1));
+        document.getElementById("hydPiston2").setAttribute("y", p2Y.toFixed(1));
+        document.getElementById("hydFluid2").setAttribute("y", (p2Y + 14).toFixed(1));
+        document.getElementById("hydFluid2").setAttribute("height", Math.max(10, 177 - (p2Y + 14)).toFixed(1));
+        document.getElementById("hydLabel2").setAttribute("y", Math.max(14, p2Y - 52).toFixed(1));
+        document.getElementById("hydLabel2").textContent = "F₂ = " + fmtTr(F2, 0) + " N";
+
+        document.getElementById("hydMoveNote").textContent =
+          "h₁ = " + fmtTr(h1, 2) + " m ↓  |  h₂ = " + fmtTr(h2, 2) + " m ↑";
+
+        if (S2 > S1 && F2 > F1 && h2 < h1) {
+          completeQuest("liquid_hydraulic");
+        }
+      }
+
+      liqDepthEl.addEventListener("input", () => {
+        state.liquid.depth = Number(liqDepthEl.value);
+        updateLiquid();
+      });
+
+      document.querySelectorAll("[data-liquid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.liquid.type = btn.dataset.liquid;
+          updateLiquid();
+        });
+      });
+
+      document.querySelectorAll("[data-vessel]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.vessel);
+          state.liquid.vessel = idx;
+          state.liquid.vesselsVisited[idx] = true;
+          updateLiquid();
+        });
+      });
+
+      // Pointer events ile sürüklenebilir prob
+      const liquidSvg = document.getElementById("liquidSvg");
+      let draggingProbe = false;
+
+      function moveProbeFromClient(clientX, clientY) {
+        const rect = liquidSvg.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const svgX = ((clientX - rect.left) / rect.width) * 660;
+        const svgY = ((clientY - rect.top) / rect.height) * 270;
+        const clampedH = Math.max(0, Math.min(10, ((svgY - 45) / 190) * 10));
+        let nearest = 0;
+        let bestDist = Infinity;
+        VESSEL_CENTERS.forEach((cx, idx) => {
+          const d = Math.abs(svgX - cx);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = idx;
+          }
+        });
+        state.liquid.depth = Math.round(clampedH * 5) / 5;
+        state.liquid.vessel = nearest;
+        state.liquid.vesselsVisited[nearest] = true;
+        updateLiquid();
+      }
+
+      document.getElementById("probeGroup").addEventListener("pointerdown", (e) => {
+        draggingProbe = true;
+        liquidSvg.setPointerCapture(e.pointerId);
+        moveProbeFromClient(e.clientX, e.clientY);
+      });
+
+      liquidSvg.addEventListener("pointermove", (e) => {
+        if (!draggingProbe) return;
+        moveProbeFromClient(e.clientX, e.clientY);
+      });
+
+      liquidSvg.addEventListener("pointerup", () => {
+        draggingProbe = false;
+      });
+
+      [hydS1El, hydS2El, hydF1El, hydH1El].forEach((el) => {
+        el.addEventListener("input", () => {
+          state.liquid.hydS1 = Number(hydS1El.value);
+          state.liquid.hydS2 = Number(hydS2El.value);
+          state.liquid.hydF1 = Number(hydF1El.value);
+          state.liquid.hydH1 = Number(hydH1El.value);
+          updateLiquid();
+        });
+      });
+
+      document.getElementById("resetLiquid").addEventListener("click", () => {
+        state.liquid.depth = 4.0;
+        state.liquid.type = "water";
+        state.liquid.vessel = 0;
+        state.liquid.hydS1 = 0.02;
+        state.liquid.hydS2 = 0.10;
+        state.liquid.hydF1 = 100;
+        state.liquid.hydH1 = 0.20;
+        updateLiquid();
+      });
+
+      // ---------------- SEKME 3: AÇIK HAVA & GAZ ----------------
+      const altitudeEl = document.getElementById("altitudeRange");
+      const sipEl = document.getElementById("sipStrength");
+      const gasVolumeEl = document.getElementById("gasVolume");
+      const gasCanvas = document.getElementById("gasCanvas");
+      const gasCtx = gasCanvas.getContext("2d");
+
+      const particles = Array.from({ length: 34 }, (_, i) => ({
+        x: 30 + ((i * 29) % 240),
+        y: 28 + ((i * 43) % 180),
+        vx: (i % 2 === 0 ? 1 : -1) * (1.8 + (i % 5) * 0.35),
+        vy: (i % 3 === 0 ? 1 : -1) * (1.6 + (i % 4) * 0.35)
+      }));
+
+      let recentHits = [];
+
+      function updateAir() {
+        const alt = Math.max(0, Math.min(5000, Number(state.air.altitude) || 0));
+        const sip = Math.max(0, Math.min(15, Number(state.air.sip) || 0));
+        const vol = Math.max(0.40, Math.min(1.60, Number(state.air.volume) || 1.0));
+
+        altitudeEl.value = String(alt);
+        sipEl.value = sip.toFixed(1);
+        gasVolumeEl.value = vol.toFixed(2);
+
+        // Barometrik yaklaşım: deniz seviyesinde 101,3 kPa -> 76 cmHg
+        const pOut = 101.3 * Math.exp(-alt / 8400);
+        const cmHg = 76 * (pOut / 101.3);
+        const effectiveDrop = Math.min(sip, pOut * 0.35);
+        const pMouth = Math.max(0, pOut - effectiveDrop);
+        // Yüksek rakımda dış itiş payı daralır
+        const altitudeFactor = pOut / 101.3;
+        const riseMeters = safeDiv(effectiveDrop * 1000, 1000 * G, 0) * (0.45 + 0.55 * altitudeFactor);
+
+        document.getElementById("altitudeVal").textContent = fmtTr(alt, 0) + " m";
+        document.getElementById("sipStrengthVal").textContent = fmtTr(sip, 1) + " kPa";
+        document.getElementById("gasVolumeVal").textContent = fmtTr(vol, 2) + " L";
+        document.getElementById("baroCmHg").textContent = fmtTr(cmHg, 1) + " cmHg";
+        document.getElementById("baroColText").textContent = fmtTr(cmHg, 1) + " cm";
+        document.getElementById("airKpaVal").textContent = fmtTr(pOut, 1) + " kPa";
+        document.getElementById("strawDiffBadge").textContent = "ΔP = " + fmtTr(effectiveDrop, 1) + " kPa";
+        document.getElementById("strawRiseVal").textContent = fmtTr(riseMeters, 2) + " m";
+        document.getElementById("mouthPressureLabel").textContent = "Ağız: " + fmtTr(pMouth, 1) + " kPa";
+        document.getElementById("outsidePressureLabel").textContent = "Dış: " + fmtTr(pOut, 1) + " kPa";
+
+        const colH = Math.max(24, (cmHg / 76) * 153);
+        const colY = 205 - colH;
+        document.getElementById("baroMercury").setAttribute("y", colY.toFixed(1));
+        document.getElementById("baroMercury").setAttribute("height", colH.toFixed(1));
+
+        const strawH = Math.max(76, Math.min(176, 76 + riseMeters * 68));
+        const strawY = 212 - strawH;
+        document.getElementById("strawFluid").setAttribute("y", strawY.toFixed(1));
+        document.getElementById("strawFluid").setAttribute("height", strawH.toFixed(1));
+
+        const gasP = safeDiv(100, vol, 100);
+        document.getElementById("gasReadoutBadge").textContent =
+          "P = " + fmtTr(gasP, 0) + " kPa · V = " + fmtTr(vol, 2) + " L";
+
+        if (alt >= 3000) completeQuest("air_altitude");
+        if (vol <= 0.60) completeQuest("gas_piston");
+      }
+
+      altitudeEl.addEventListener("input", () => {
+        state.air.altitude = Number(altitudeEl.value);
+        updateAir();
+      });
+
+      document.querySelectorAll("[data-alt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.air.altitude = Number(btn.dataset.alt);
+          updateAir();
+        });
+      });
+
+      sipEl.addEventListener("input", () => {
+        state.air.sip = Number(sipEl.value);
+        updateAir();
+      });
+
+      gasVolumeEl.addEventListener("input", () => {
+        state.air.volume = Number(gasVolumeEl.value);
+        updateAir();
+      });
+
+      document.getElementById("resetAir").addEventListener("click", () => {
+        state.air.altitude = 0;
+        state.air.sip = 8.0;
+        state.air.volume = 1.00;
+        updateAir();
+      });
+
+      function resizeGasCanvas() {
+        const rect = gasCanvas.parentElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        gasCanvas.width = Math.floor(rect.width * dpr);
+        gasCanvas.height = Math.floor(rect.height * dpr);
+        gasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function stepGas(now) {
+        const rect = gasCanvas.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const w = rect.width;
+          const h = rect.height;
+          gasCtx.clearRect(0, 0, w, h);
+
+          const left = 22;
+          const top = 22;
+          const bottom = h - 22;
+          const maxChamberW = Math.max(120, w - 72);
+          const chamberW = left + maxChamberW * (state.air.volume / 1.60);
+
+          gasCtx.fillStyle = "#eff6ff";
+          gasCtx.fillRect(left, top, chamberW - left, bottom - top);
+
+          gasCtx.strokeStyle = "#1e293b";
+          gasCtx.lineWidth = 3;
+          gasCtx.beginPath();
+          gasCtx.moveTo(w - 22, top);
+          gasCtx.lineTo(left, top);
+          gasCtx.lineTo(left, bottom);
+          gasCtx.lineTo(w - 22, bottom);
+          gasCtx.stroke();
+
+          // Hareketli piston
+          gasCtx.fillStyle = "#ea580c";
+          gasCtx.fillRect(chamberW, top + 2, 16, bottom - top - 4);
+          gasCtx.fillStyle = "#475569";
+          gasCtx.fillRect(chamberW + 16, (top + bottom) / 2 - 5, Math.max(8, w - chamberW - 24), 10);
+
+          gasCtx.fillStyle = "#2563eb";
+          particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < left + 5) {
+              p.x = left + 5;
+              p.vx = Math.abs(p.vx);
+              recentHits.push(now);
+            }
+            if (p.x > chamberW - 5) {
+              p.x = chamberW - 5;
+              p.vx = -Math.abs(p.vx);
+              recentHits.push(now);
+            }
+            if (p.y < top + 5) {
+              p.y = top + 5;
+              p.vy = Math.abs(p.vy);
+              recentHits.push(now);
+            }
+            if (p.y > bottom - 5) {
+              p.y = bottom - 5;
+              p.vy = -Math.abs(p.vy);
+              recentHits.push(now);
+            }
+            gasCtx.beginPath();
+            gasCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+            gasCtx.fill();
+          });
+
+          recentHits = recentHits.filter((t) => now - t <= 1000);
+          document.getElementById("collisionRateVal").textContent = recentHits.length + " /s";
+        }
+      }
+
+      // ---------------- SEKME 4: BERNOULLI İLKESİ ----------------
+      const flowSpeedEl = document.getElementById("flowSpeed");
+      const bernCanvas = document.getElementById("bernoulliCanvas");
+      const bernCtx = bernCanvas.getContext("2d");
+      let flowPhase = 0;
+
+      function updateBernoulli() {
+        const v1 = Math.max(0.5, Math.min(5.0, Number(state.bernoulli.v1) || 0.5));
+        const v2 = v1 * 2; // Dar boğaz kesit oranı 2:1
+        const rho = 1000;
+        const deltaP = (0.5 * rho * (v2 * v2 - v1 * v1)) / 1000; // kPa
+
+        flowSpeedEl.value = v1.toFixed(1);
+        document.getElementById("flowSpeedVal").textContent = fmtTr(v1, 1) + " m/s";
+        document.getElementById("bernV1").textContent = fmtTr(v1, 1) + " m/s";
+        document.getElementById("bernV2").textContent = fmtTr(v2, 1) + " m/s";
+        document.getElementById("bernDP").textContent = fmtTr(deltaP, 1) + " kPa";
+        document.getElementById("bernoulliDeltaBadge").textContent = "ΔP = " + fmtTr(deltaP, 1) + " kPa";
+
+        if (v1 <= 1.5) state.bernoulli.sawSlow = true;
+        if (v1 >= 4.0) state.bernoulli.sawFast = true;
+        if (state.bernoulli.sawSlow && state.bernoulli.sawFast) {
+          completeQuest("bernoulli_compare");
+        }
+      }
+
+      flowSpeedEl.addEventListener("input", () => {
+        state.bernoulli.v1 = Number(flowSpeedEl.value);
+        updateBernoulli();
+      });
+
+      document.querySelectorAll("[data-flow]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.bernoulli.v1 = Number(btn.dataset.flow);
+          updateBernoulli();
+        });
+      });
+
+      document.getElementById("resetBernoulli").addEventListener("click", () => {
+        state.bernoulli.v1 = 2.0;
+        updateBernoulli();
+      });
+
+      function resizeBernoulliCanvas() {
+        const rect = bernCanvas.parentElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        bernCanvas.width = Math.floor(rect.width * dpr);
+        bernCanvas.height = Math.floor(rect.height * dpr);
+        bernCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function pipeHalfHeight(t) {
+        const throat = Math.exp(-Math.pow((t - 0.5) / 0.16, 2));
+        return 52 - throat * 26;
+      }
+
+      function stepBernoulli() {
+        const rect = bernCanvas.parentElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const w = rect.width;
+        const h = rect.height;
+        const cy = 96;
+
+        bernCtx.clearRect(0, 0, w, h);
+
+        // Venturi borusu dolgusu
+        bernCtx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const t = i / 60;
+          const x = 20 + t * (w - 40);
+          const y = cy - pipeHalfHeight(t);
+          if (i === 0) bernCtx.moveTo(x, y);
+          else bernCtx.lineTo(x, y);
+        }
+        for (let i = 60; i >= 0; i--) {
+          const t = i / 60;
+          const x = 20 + t * (w - 40);
+          const y = cy + pipeHalfHeight(t);
+          bernCtx.lineTo(x, y);
+        }
+        bernCtx.closePath();
+        bernCtx.fillStyle = "#eff6ff";
+        bernCtx.fill();
+        bernCtx.strokeStyle = "#1e293b";
+        bernCtx.lineWidth = 2.5;
+        bernCtx.stroke();
+
+        // Akım çizgileri (dar boğazda sıklaşır ve hızlanır)
+        flowPhase = (flowPhase + state.bernoulli.v1 * 0.008) % 1;
+        [-0.65, -0.32, 0, 0.32, 0.65].forEach((lane) => {
+          bernCtx.beginPath();
+          for (let i = 0; i <= 50; i++) {
+            const t = i / 50;
+            const x = 24 + t * (w - 48);
+            const y = cy + lane * (pipeHalfHeight(t) - 6);
+            if (i === 0) bernCtx.moveTo(x, y);
+            else bernCtx.lineTo(x, y);
+          }
+          bernCtx.strokeStyle = "rgba(37, 99, 235, 0.45)";
+          bernCtx.lineWidth = 1.6;
+          bernCtx.stroke();
+
+          for (let k = 0; k < 4; k++) {
+            const raw = (flowPhase + k * 0.25) % 1;
+            const x = 24 + raw * (w - 48);
+            const y = cy + lane * (pipeHalfHeight(raw) - 6);
+            bernCtx.fillStyle = "#2563eb";
+            bernCtx.beginPath();
+            bernCtx.arc(x, y, 3.3, 0, Math.PI * 2);
+            bernCtx.fill();
+          }
+        });
+
+        // U-boru manometresi: geniş (sol) ve dar (orta) kollar
+        const leftX = 20 + 0.16 * (w - 40);
+        const midX = 20 + 0.50 * (w - 40);
+        const uBottom = h - 22;
+        const deltaP = (0.5 * 1000 * (Math.pow(state.bernoulli.v1 * 2, 2) - Math.pow(state.bernoulli.v1, 2))) / 1000;
+        const shift = Math.min(34, deltaP * 0.9);
+        const leftLevel = uBottom - 46 + shift;
+        const rightLevel = uBottom - 46 - shift;
+
+        bernCtx.strokeStyle = "#1e293b";
+        bernCtx.lineWidth = 2;
+        bernCtx.beginPath();
+        bernCtx.moveTo(leftX, cy + pipeHalfHeight(0.16));
+        bernCtx.lineTo(leftX, uBottom);
+        bernCtx.lineTo(midX, uBottom);
+        bernCtx.lineTo(midX, cy + pipeHalfHeight(0.50));
+        bernCtx.stroke();
+
+        bernCtx.strokeStyle = "#ea580c";
+        bernCtx.lineWidth = 8;
+        bernCtx.lineCap = "round";
+        bernCtx.beginPath();
+        bernCtx.moveTo(leftX, leftLevel);
+        bernCtx.lineTo(leftX, uBottom);
+        bernCtx.lineTo(midX, uBottom);
+        bernCtx.lineTo(midX, rightLevel);
+        bernCtx.stroke();
+
+        bernCtx.fillStyle = "#1e293b";
+        bernCtx.font = "700 12px system-ui, sans-serif";
+        bernCtx.fillText("Geniş: yüksek P", leftX - 42, uBottom + 16);
+        bernCtx.fillText("Dar: düşük P", midX - 36, uBottom + 16);
+      }
+
+      // ---------------- SEKME 5: GÖREVLER, TEST & ÖZET ----------------
+      function renderQuiz() {
+        const container = document.getElementById("quizContainer");
+        container.innerHTML = "";
+        let correctCount = 0;
+
+        QUIZ_DEFS.forEach((item, idx) => {
+          const picked = saved.quizAnswers[item.id];
+          const isAnswered = typeof picked === "number";
+          const isCorrect = isAnswered && picked === item.correct;
+          if (isCorrect) correctCount++;
+
+          const box = document.createElement("div");
+          box.className = "quiz-item";
+
+          const title = document.createElement("div");
+          title.innerHTML = "<strong>" + (idx + 1) + ". [" + item.topic + "]</strong> " + item.q;
+          box.appendChild(title);
+
+          const opts = document.createElement("div");
+          opts.className = "quiz-opts";
+          item.opts.forEach((optText, optIdx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "quiz-opt";
+            if (isAnswered && picked === optIdx) {
+              b.classList.add(optIdx === item.correct ? "selected-ok" : "selected-no");
+            }
+            b.textContent = optText;
+            b.addEventListener("click", () => {
+              saved.quizAnswers[item.id] = optIdx;
+              touchStudy();
+              persist();
+              renderQuiz();
+              renderQuestsAndSummary();
+            });
+            opts.appendChild(b);
+          });
+          box.appendChild(opts);
+
+          if (isAnswered && !isCorrect) {
+            const hint = document.createElement("div");
+            hint.className = "hint-callout";
+            const txt = document.createElement("span");
+            txt.textContent = "Deney ipucu: " + item.hint;
+            const goBtn = document.createElement("button");
+            goBtn.type = "button";
+            goBtn.className = "orange";
+            goBtn.textContent = "Deneye Git";
+            goBtn.addEventListener("click", () => switchTab(item.tab));
+            hint.appendChild(txt);
+            hint.appendChild(goBtn);
+            box.appendChild(hint);
+          }
+
+          container.appendChild(box);
+        });
+
+        document.getElementById("quizScoreBadge").textContent =
+          correctCount + " / " + QUIZ_DEFS.length + " doğru";
+      }
+
+      function renderQuestsAndSummary() {
+        const strips = {
+          solid: document.getElementById("strip-solid"),
+          liquid: document.getElementById("strip-liquid"),
+          air: document.getElementById("strip-air"),
+          bernoulli: document.getElementById("strip-bernoulli")
+        };
+        Object.values(strips).forEach((el) => {
+          if (el) el.innerHTML = "";
+        });
+
+        const fullList = document.getElementById("fullQuestList");
+        fullList.innerHTML = "";
+
+        let doneCount = 0;
+        QUEST_DEFS.forEach((q) => {
+          const done = Boolean(saved.quests[q.id]);
+          if (done) doneCount++;
+
+          if (strips[q.tab]) {
+            const pill = document.createElement("span");
+            pill.className = done ? "badge ok" : "badge";
+            pill.textContent = (done ? "✓ " : "○ ") + q.title;
+            strips[q.tab].appendChild(pill);
+          }
+
+          const card = document.createElement("div");
+          card.className = done ? "quest-item done" : "quest-item";
+          card.innerHTML =
+            "<strong>" + (done ? "✓ " : "○ ") + q.title + "</strong>" +
+            "<span class='note-muted'>" + q.desc + "</span>";
+          fullList.appendChild(card);
+        });
+
+        document.getElementById("questSummaryBadge").textContent =
+          doneCount + " / " + QUEST_DEFS.length + " tamamlandı";
+
+        let correctCount = 0;
+        const missedTopics = {};
+        QUIZ_DEFS.forEach((item) => {
+          const picked = saved.quizAnswers[item.id];
+          if (typeof picked === "number") {
+            if (picked === item.correct) {
+              correctCount++;
+            } else {
+              missedTopics[item.topic] = (missedTopics[item.topic] || 0) + 1;
+            }
+          }
+        });
+
+        let hardest = "Yok";
+        let maxMiss = 0;
+        Object.keys(missedTopics).forEach((topic) => {
+          if (missedTopics[topic] > maxMiss) {
+            maxMiss = missedTopics[topic];
+            hardest = topic;
+          }
+        });
+
+        const name = saved.studentName.trim() || "Belirtilmedi";
+        const cls = saved.studentClass.trim() || "Belirtilmedi";
+        const dateStr = saved.lastStudy || "Henüz kaydedilmedi";
+
+        document.getElementById("lastStudyText").textContent = "Son çalışma: " + dateStr;
+        document.getElementById("summaryOutput").value = [
+          "10. Sınıf Fizik — Basınç Ödev Özeti",
+          "Öğrenci: " + name + " | Şube: " + cls,
+          "Tamamlanan görev: " + doneCount + " / " + QUEST_DEFS.length,
+          "Tekrar testi doğrusu: " + correctCount + " / " + QUIZ_DEFS.length,
+          "Zorlanılan başlık: " + hardest + " | Son çalışma: " + dateStr
+        ].join("\n");
+      }
+
+      const studentNameEl = document.getElementById("studentName");
+      const studentClassEl = document.getElementById("studentClass");
+      studentNameEl.value = saved.studentName;
+      studentClassEl.value = saved.studentClass;
+
+      studentNameEl.addEventListener("input", () => {
+        saved.studentName = studentNameEl.value;
+        touchStudy();
+        persist();
+        renderQuestsAndSummary();
+      });
+
+      studentClassEl.addEventListener("input", () => {
+        saved.studentClass = studentClassEl.value;
+        touchStudy();
+        persist();
+        renderQuestsAndSummary();
+      });
+
+      document.getElementById("btnCopySummary").addEventListener("click", () => {
+        const ta = document.getElementById("summaryOutput");
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (err) {
+          ok = false;
+        }
+        document.getElementById("copyStatus").textContent = ok
+          ? "Özet panoya kopyalandı."
+          : "Metni seçip kopyalayabilirsin.";
+      });
+
+      const confirmBar = document.getElementById("confirmResetBar");
+      document.getElementById("btnAskResetAll").addEventListener("click", () => {
+        confirmBar.classList.add("open");
+      });
+      document.getElementById("btnCancelResetAll").addEventListener("click", () => {
+        confirmBar.classList.remove("open");
+      });
+      document.getElementById("btnConfirmResetAll").addEventListener("click", () => {
+        saved.quests = {};
+        saved.quizAnswers = {};
+        saved.studentName = "";
+        saved.studentClass = "";
+        saved.lastStudy = "";
+        studentNameEl.value = "";
+        studentClassEl.value = "";
+        confirmBar.classList.remove("open");
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          // Yoksay
+        }
+        renderQuiz();
+        renderQuestsAndSummary();
+      });
+
+      function animate(now) {
+        stepGas(now);
+        stepBernoulli();
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener("resize", () => {
+        resizeGasCanvas();
+        resizeBernoulliCanvas();
+      });
+
+      window.onload = function () {
+        updateSolid();
+        updateLiquid();
+        updateAir();
+        updateBernoulli();
+        renderQuiz();
+        renderQuestsAndSummary();
+        resizeGasCanvas();
+        resizeBernoulliCanvas();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
